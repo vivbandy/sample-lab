@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Sample Lab • Sound playground</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #111416;
+      color: #f5f3e9;
+      font: 15px system-ui;
+      --mint: #aaf9bf;
+      --dim: #a4adb0;
+      --line: #353a3e;
+      --hot: #ffab72;
+    }
+    main {
+      max-width: 1120px;
+      margin: auto;
+      padding: 24px;
+    }
+    header,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      margin-bottom: 26px;
+    }
+    h1 {
+      font-size: 26px;
+      letter-spacing: -1px;
+      margin: 0;
+    }
+    h2,
+    small,
+    output,
+    footer,
+    time {
+      font: 12px monospace;
+      letter-spacing: 1px;
+      color: var(--dim);
+    }
+    h2 {
+      margin: 0;
+      text-transform: uppercase;
+    }
+    b {
+      color: var(--mint);
+    }
+    .push {
+      margin-left: auto;
+    }
+    button,
+    select,
+    .btn {
+      background: #282d30;
+      color: inherit;
+      border: 1px solid #41474a;
+      padding: 10px 15px;
+      border-radius: 9px;
+      font: 600 14px system-ui;
+      cursor: pointer;
+    }
+    button:hover,
+    .btn:hover,
+    select:hover {
+      border-color: var(--mint);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    section {
+      background: #1b1f22;
+      border: 1px solid var(--line);
+      padding: 20px;
+      border-radius: 18px;
+      margin-bottom: 16px;
+    }
+    .primary,
+    .on {
+      background: var(--mint);
+      color: #122019;
+      border-color: transparent;
+    }
+    .warm {
+      color: var(--hot);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 190px;
+      touch-action: none;
+      cursor: crosshair;
+      background: #101516;
+      border-radius: 10px;
+      margin: 16px 0;
+    }
+    #pads {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 9px;
+      margin: 15px 0;
+    }
+    #pads button {
+      text-align: left;
+      height: 93px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      font: 13px monospace;
+      border-bottom: 4px solid #101314;
+      overflow: hidden;
+    }
+    #pads strong {
+      font: 700 21px system-ui;
+    }
+    #pads .full {
+      color: var(--mint);
+      background: #263b32;
+      border-color: #4b8660;
+    }
+    #pads .hit {
+      background: var(--mint);
+      color: #111;
+    }
+    #controls {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 20px;
+      margin: 20px 0 10px;
+    }
+    output {
+      color: var(--mint);
+      letter-spacing: 0;
+    }
+    input {
+      accent-color: var(--mint);
+      width: 100%;
+      margin: 14px 0 0;
+    }
+    p {
+      color: #bbc3c5;
+      margin: 10px 0 0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    #marks {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    #marks button {
+      margin-top: 12px;
+      font: 12px monospace;
+      color: var(--hot);
+    }
+    #status {
+      color: var(--mint);
+    }
+    select {
+      max-width: 100%;
+    }
+    footer {
+      letter-spacing: 0;
+    }
+    #play {
+      min-width: 96px;
+    }
+    @media (max-width: 750px) {
+      main {
+        padding: 12px;
+      }
+      section {
+        padding: 13px;
+      }
+      #pads {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      #controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      button,
+      .btn {
+        padding: 9px;
+      }
+      canvas {
+        height: 150px;
+      }
+      .push {
+        margin-left: 0;
+      }
+      header h1 {
+        width: 100%;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1><b>▂▅█▃▆▂</b> Sample Lab</h1>
+      <small>PLAYGROUND / 0.1</small>
+      <button class="push" id="importer">↑ Import audio</button
+      ><input hidden type="file" id="file" accept="audio/*" /><button id="mic">
+        ● Record</button
+      ><button id="stop">■ Stop all</button>
+    </header>
+    <section>
+      <div class="row">
+        <h2>01 / Explore</h2>
+        <select id="source" aria-label="Sound source">
+          <option>Kitchen • clinks & taps</option>
+          <option>Weather • rain & rumbles</option>
+          <option>Workshop • clicks & springs</option>
+        </select>
+        <time id="range" class="push"></time
+        ><button id="zoom">Zoom to cut</button>
+      </div>
+      <canvas
+        aria-label="Audio waveform. Drag to select a sound."
+        id="wave"
+      ></canvas>
+      <div class="row">
+        <button class="primary" id="play">▶ Play</button
+        ><button id="loop">↻ Loop</button
+        ><button id="mark" class="warm">⚑ Mark</button
+        ><button id="all">Select all</button
+        ><button class="push" id="undo">↶ Undo</button
+        ><button id="reset">Reset FX</button>
+      </div>
+      <div id="marks"></div>
+      <p id="status" role="status">
+        Press play. Hear something interesting? Tap M to mark it, or drag across
+        the waveform to cut.
+      </p>
+    </section>
+    <section>
+      <div class="row">
+        <h2>02 / Shape</h2>
+        <button class="push" id="reverse">⇄ Reverse</button
+        ><button id="wav">↓ Save cut as WAV</button>
+      </div>
+      <div id="controls"></div>
+      <p id="hint">
+        Try reversing a sharp tap. Listen for the swell before the hit.
+      </p>
+    </section>
+    <section>
+      <div class="row">
+        <h2>03 / Play pads</h2>
+        <button id="assign" class="push">＋ Assign cut</button
+        ><button id="edit">Edit pad</button
+        ><button id="clear">Clear pad</button>
+      </div>
+      <div id="pads"></div>
+      <p id="guide">
+        Click an empty pad to keep your cut. Trigger saved sounds with keys 1–8.
+      </p>
+    </section>
+    <footer>
+      SPACE · play / stop　 M · mark　 1–8 · pads　 ESC · silence<span
+        class="push"
+        >Local audio • Save cuts before closing</span
+      >
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      canvas = $("wave"),
+      pen = canvas.getContext("2d");
+    const ctx = new AudioContext(),
+      master = ctx.createGain(),
+      limiter = ctx.createDynamicsCompressor();
+    master.gain.value = 0.63;
+    master.connect(limiter).connect(ctx.destination);
+    // Deterministic synthetic field sounds. All audio stays in memory.
+    function makeScene(kind) {
+      const rate = 32000,
+        b = ctx.createBuffer(1, rate * 12, rate),
+        d = b.getChannelData(0);
+      let seed = 15 + kind,
+        noise = () =>
+          (2 * (seed = (seed * 16807) % 2147483647)) / 2147483647 - 1,
+        low = 0;
+      for (let i = 0; i < d.length; i++) {
+        low = 0.97 * low + 0.03 * noise();
+        d[i] = kind === 1 ? 0.06 * noise() + 0.22 * low : 0.005 * low;
+      }
+      for (let j = 0; j < (kind === 1 ? 87 : 26); j++) {
+        let start = Math.floor(
+            rate *
+              (0.07 +
+                (11.7 * (j + Math.abs(noise()) * 0.6)) /
+                  (kind === 1 ? 87 : 26)),
+          ),
+          f =
+            kind === 0
+              ? j % 3
+                ? 1250
+                : 190
+              : kind === 1
+                ? j % 13
+                  ? 670
+                  : 58
+                : 260;
+        f *= 1 + 0.39 * noise();
+        for (let i = 0; i < rate * 1.6 && start + i < d.length; i++) {
+          let t = i / rate,
+            a = 6.283 * t * f,
+            n = noise(),
+            v =
+              kind === 0
+                ? (0.52 * Math.sin(a) + 0.25 * Math.sin(a * 2.71)) *
+                    Math.exp(-t * 9) +
+                  0.25 * n * Math.exp(-t * 80)
+                : kind === 1
+                  ? f < 100
+                    ? 0.56 *
+                      Math.sin(a + 2 * Math.sin(17 * t)) *
+                      Math.exp(-t * 2)
+                    : 0.2 * Math.sin(a * (1 + 7 * t)) * Math.exp(-t * 55)
+                  : j % 2
+                    ? 0.65 * n * Math.exp(-t * 75)
+                    : 0.6 *
+                      Math.sin(a + 9 * Math.sin(52 * t)) *
+                      Math.exp(-t * 6);
+          d[start + i] += v;
+        }
+      }
+      return b;
+    }
+    const sources = [0, 1, 2].map(makeScene),
+      marks = [[], [], []],
+      pads = Array(8).fill(null),
+      voices = new Set(),
+      historyStack = [];
+    const fresh = (i) => ({
+      i,
+      a: 0,
+      b: sources[i].duration,
+      pitch: 0,
+      speed: 1,
+      attack: 3,
+      release: 15,
+      filter: 16000,
+      reverse: false,
+    });
+    let s = fresh(0),
+      preview = null,
+      loop = false,
+      view = null,
+      mode = "",
+      drag = null,
+      rec;
+    const say = (t) => ($("status").textContent = t),
+      save = () => {
+        historyStack.push({ ...s });
+        if (historyStack.length > 80) historyStack.shift();
+        $("undo").disabled = false;
+      };
+    const specs = [
+      [
+        "pitch",
+        "Pitch",
+        -24,
+        24,
+        1,
+        " st",
+        "Pitch shifts the sample like a tape deck. An octave up plays twice as fast.",
+      ],
+      [
+        "speed",
+        "Speed",
+        0.25,
+        2,
+        0.05,
+        "×",
+        "Speed and pitch are linked. Half speed drops the sound one octave.",
+      ],
+      [
+        "attack",
+        "Attack",
+        0,
+        500,
+        1,
+        " ms",
+        "A slower attack softens the first click and lets the body of the sound emerge.",
+      ],
+      [
+        "release",
+        "Fade out",
+        0,
+        1000,
+        1,
+        " ms",
+        "Fade the tail to soften abrupt endings and loop seams.",
+      ],
+      [
+        "filter",
+        "Low-pass",
+        100,
+        16000,
+        50,
+        " Hz",
+        "Lower the cutoff to remove bright overtones and reveal the low end.",
+      ],
+    ];
+    for (const [id, name, min, max, step, unit, tip] of specs) {
+      $("controls").insertAdjacentHTML(
+        "beforeend",
+        '<label><span class="row">' +
+          name +
+          '<output class="push" id="' +
+          id +
+          'Out"></output></span><input id="' +
+          id +
+          '" type="range" min="' +
+          min +
+          '" max="' +
+          max +
+          '" step="' +
+          step +
+          '"></label>',
+      );
+      const el = $(id);
+      el.onfocus = () => {
+        $("hint").textContent = tip;
+      };
+      el.oninput = () => {
+        if (!el.dirty) save();
+        el.dirty = true;
+        s[id] = +el.value;
+        $(id + "Out").value = s[id] + unit;
+      };
+      el.onchange = () => {
+        el.dirty = false;
+        if (preview) play();
+      };
+    }
+    function renderCut(x) {
+      const src = sources[x.i],
+        r = src.sampleRate,
+        start = Math.floor(x.a * r),
+        len = Math.max(1, Math.round(x.b * r) - start);
+      const out = ctx.createBuffer(src.numberOfChannels, len, r),
+        rate = x.speed * 2 ** (x.pitch / 12);
+      const attack = (x.attack * r * rate) / 1000,
+        release = (x.release * r * rate) / 1000;
+      for (let c = 0; c < src.numberOfChannels; c++) {
+        const data = src.getChannelData(c),
+          dst = out.getChannelData(c);
+        for (let i = 0; i < len; i++)
+          dst[i] =
+            (data[start + (x.reverse ? len - i - 1 : i)] || 0) *
+            Math.min(
+              1,
+              attack ? i / attack : 1,
+              release ? (len - i - 1) / release : 1,
+            );
+      }
+      return { out, rate };
+    }
+    function voice(context, dest, x) {
+      const { out, rate } = renderCut(x),
+        v = context.createBufferSource(),
+        filter = context.createBiquadFilter();
+      v.buffer = out;
+      v.playbackRate.value = rate;
+      filter.frequency.value = x.filter;
+      filter.Q.value = -3;
+      v.connect(filter).connect(dest);
+      return v;
+    }
+    function halt() {
+      if (preview) preview.stop();
+      preview = null;
+      $("play").textContent = "▶ Play";
+    }
+    function silence() {
+      halt();
+      for (const v of voices) v.stop();
+      voices.clear();
+    }
+    function play(pad) {
+      const live = pad === undefined,
+        x = live ? s : pads[pad];
+      if (!x) return;
+      ctx.resume();
+      if (live) halt();
+      if (voices.size >= 16) voices.values().next().value.stop();
+      const v = voice(ctx, master, x);
+      voices.add(v);
+      if (live) {
+        preview = v;
+        v.loop = loop;
+        v.when = ctx.currentTime;
+        $("play").textContent = "■ Stop";
+      } else {
+        const el = $("pads").children[pad];
+        el.classList.add("hit");
+        setTimeout(() => el.classList.remove("hit"), 160);
+      }
+      v.onended = () => {
+        voices.delete(v);
+        if (preview === v) {
+          preview = null;
+          $("play").textContent = "▶ Play";
+        }
+      };
+      v.start();
+    }
+    function position() {
+      if (!preview) return s.a;
+      const dt =
+        ((ctx.currentTime - preview.when) * preview.playbackRate.value) %
+        (s.b - s.a);
+      return s.reverse ? s.b - dt : s.a + dt;
+    }
+    function refresh() {
+      $("source").selectedIndex = s.i;
+      $("undo").disabled = !historyStack.length;
+      for (const [id, , , , , unit] of specs) {
+        $(id).value = s[id];
+        $(id + "Out").value = s[id] + unit;
+      }
+      $("range").textContent = s.a.toFixed(3) + " – " + s.b.toFixed(3) + " s";
+      for (const [id, on] of [
+        ["reverse", s.reverse],
+        ["loop", loop],
+        ["zoom", !!view],
+      ]) {
+        $(id).classList.toggle("on", on);
+        $(id).setAttribute("aria-pressed", !!on);
+      }
+      $("zoom").textContent = view ? "Zoom out" : "Zoom to cut";
+      $("marks").replaceChildren();
+      for (const t of marks[s.i]) {
+        const btn = document.createElement("button");
+        btn.textContent = "⚑ " + t.toFixed(2) + "s";
+        btn.onclick = () => {
+          save();
+          halt();
+          view = null;
+          s.a = Math.max(0, t - 0.36);
+          s.b = Math.min(sources[s.i].duration, t + 0.44);
+          refresh();
+          play();
+        };
+        $("marks").append(btn);
+      }
+      draw();
+    }
+    const bounds = () => view || [0, sources[s.i].duration];
+    let cache = "",
+      layer = document.createElement("canvas");
+    function draw() {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight,
+        [a, b] = bounds(),
+        px = (t) => (w * (t - a)) / (b - a),
+        key = [w, h, s.i, a, b].join();
+      if (cache !== key) {
+        cache = key;
+        canvas.width = layer.width = w * 2;
+        canvas.height = layer.height = h * 2;
+        pen.scale(2, 2);
+        const g = layer.getContext("2d"),
+          buf = sources[s.i],
+          d = buf.getChannelData(0),
+          r = buf.sampleRate;
+        g.scale(2, 2);
+        g.font = "11px monospace";
+        for (let j = 0; j < w; j += 84) {
+          g.fillStyle = "#263133";
+          g.fillRect(j, 0, 1, h);
+          g.fillStyle = "#9cabae";
+          g.fillText((a + (j / w) * (b - a)).toFixed(2), j + 4, 15);
+        }
+        g.fillStyle = "#aaf9bf";
+        for (let j = 0; j < w; j += 2) {
+          const l = Math.floor((a + (j / w) * (b - a)) * r),
+            u = Math.min(
+              d.length,
+              Math.ceil((a + ((j + 2) / w) * (b - a)) * r),
+            );
+          let peak = 0;
+          for (let i = l; i < u; i += Math.max(1, Math.floor((u - l) / 500)))
+            peak = Math.max(peak, Math.abs(d[i]));
+          const size = Math.max(1, Math.min(h * 0.42, peak * h * 0.58));
+          g.fillRect(j, h * 0.54 - size, 1.45, 2 * size);
+        }
+      }
+      pen.clearRect(0, 0, w, h);
+      pen.drawImage(layer, 0, 0, w, h);
+      pen.fillStyle = "#111416bb";
+      pen.fillRect(0, 0, px(s.a), h);
+      pen.fillRect(px(s.b), 0, w - px(s.b), h);
+      pen.fillStyle = "#aaf9bf18";
+      pen.fillRect(px(s.a), 0, px(s.b) - px(s.a), h);
+      for (const t of [s.a, s.b]) {
+        let x = Math.max(1, Math.min(w - 2, px(t)));
+        pen.fillStyle = "#abffbe";
+        pen.fillRect(x, 0, 2, h);
+        pen.fillRect(x - 5, h / 2 - 12, 12, 24);
+      }
+      for (const t of marks[s.i]) {
+        pen.fillStyle = "#ffab72";
+        pen.fillRect(px(t), 0, 2, h);
+        pen.fillRect(px(t), 0, 9, 8);
+      }
+      if (preview) {
+        pen.fillStyle = "white";
+        pen.fillRect(px(position()), 0, 2, h);
+      }
+    }
+    function animate() {
+      if (preview || animate.last) draw();
+      animate.last = !!preview;
+      requestAnimationFrame(animate);
+    }
+    function timeAt(e) {
+      const [a, b] = bounds();
+      return (
+        a +
+        (b - a) *
+          Math.max(
+            0,
+            Math.min(
+              1,
+              (e.clientX - canvas.getBoundingClientRect().left) /
+                canvas.clientWidth,
+            ),
+          )
+      );
+    }
+    canvas.onpointerdown = (e) => {
+      save();
+      halt();
+      canvas.setPointerCapture(e.pointerId);
+      const t = timeAt(e),
+        [a, b] = bounds(),
+        near = (14 * (b - a)) / canvas.clientWidth;
+      drag = {
+        t,
+        fixed:
+          Math.abs(t - s.a) < near
+            ? s.b
+            : Math.abs(t - s.b) < near
+              ? s.a
+              : null,
+      };
+    };
+    canvas.onpointermove = (e) => {
+      if (!drag) return;
+      const t = timeAt(e),
+        f = drag.fixed ?? drag.t;
+      if (Math.abs(t - f) < 0.005) return;
+      s.a = Math.min(t, f);
+      s.b = Math.max(t, f);
+      drag.moved = true;
+      refresh();
+    };
+    canvas.onlostpointercapture = () => {
+      if (drag && !drag.moved && drag.fixed === null) {
+        s.a = drag.t;
+        s.b = bounds()[1];
+        if (s.b - s.a < 0.005) s.a = bounds()[0];
+      }
+      drag = null;
+      refresh();
+    };
+    $("play").onclick = () => (preview ? halt() : play());
+    $("stop").onclick = () => {
+      silence();
+      if (rec?.state === "recording") rec.stop();
+    };
+    $("loop").onclick = () => {
+      loop = !loop;
+      if (preview) preview.loop = loop;
+      refresh();
+    };
+    $("zoom").onclick = () => {
+      view = view ? null : [s.a, s.b];
+      refresh();
+    };
+    $("all").onclick = () => {
+      save();
+      halt();
+      view = null;
+      s.a = 0;
+      s.b = sources[s.i].duration;
+      refresh();
+    };
+    $("reverse").onclick = () => {
+      save();
+      s.reverse = !s.reverse;
+      if (preview) play();
+      refresh();
+      $("hint").textContent =
+        "Reverse swaps the beginning and end. Try it on a long ringing sound.";
+    };
+    $("undo").onclick = () => {
+      halt();
+      view = null;
+      s = historyStack.pop() || s;
+      refresh();
+    };
+    $("reset").onclick = () => {
+      save();
+      s = { ...fresh(s.i), a: s.a, b: s.b };
+      if (preview) play();
+      refresh();
+    };
+    $("mark").onclick = () => {
+      marks[s.i].push(position());
+      refresh();
+      say(
+        "Click a flag below the waveform to audition the sound around that moment.",
+      );
+    };
+    function change(i) {
+      save();
+      halt();
+      view = null;
+      s = fresh(i);
+      refresh();
+      say(
+        "Drag to select a sound. Pull the green handles to refine the edges.",
+      );
+    }
+    $("source").onchange = (e) => change(e.target.selectedIndex);
+    function setMode(m) {
+      mode = mode === m ? "" : m;
+      for (const id of ["assign", "edit", "clear"])
+        $(id).classList.toggle("on", id === mode);
+      $("guide").textContent =
+        {
+          assign:
+            "Choose a pad to store this cut. A filled pad will be replaced.",
+          edit: "Choose a filled pad to bring its settings back into the editor.",
+          clear: "Choose a pad to empty.",
+        }[mode] ||
+        "Click an empty pad to keep your cut. Trigger saved sounds with keys 1–8.";
+    }
+    for (const id of ["assign", "edit", "clear"])
+      $(id).onclick = () => setMode(id);
+    pads.forEach((_, i) => {
+      const btn = document.createElement("button");
+      $("pads").append(btn);
+      function label() {
+        btn.innerHTML =
+          "<strong>0" +
+          (i + 1) +
+          "</strong>" +
+          (pads[i] ? (pads[i].b - pads[i].a).toFixed(2) + " s" : "＋ Cut");
+        btn.classList.toggle("full", !!pads[i]);
+      }
+      label();
+      btn.onclick = () => {
+        if (mode === "clear") pads[i] = null;
+        else if (mode === "edit") {
+          if (!pads[i]) return;
+          save();
+          halt();
+          view = null;
+          s = { ...pads[i] };
+          refresh();
+        } else if (mode === "assign" || !pads[i]) {
+          pads[i] = { ...s };
+          say("Saved to pad " + (i + 1) + ". Press " + (i + 1) + " to play.");
+        } else play(i);
+        label();
+        setMode("");
+      };
+    });
+    document.onkeydown = (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "Escape") {
+        $("stop").click();
+        setMode("");
+        return;
+      }
+      if (e.target.tagName === "SELECT") e.target.blur();
+      if (e.code === "Space") {
+        e.preventDefault();
+        $("play").click();
+      }
+      if (e.key.toLowerCase() === "m") $("mark").click();
+      if (/^[1-8]$/.test(e.key)) play(+e.key - 1);
+    };
+    async function load(blob, name) {
+      try {
+        const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+        if (buf.duration < 0.01) throw Error();
+        sources.push(buf);
+        marks.push([]);
+        $("source").add(new Option(name));
+        change(sources.length - 1);
+      } catch {
+        say("Could not decode this sound. Try a longer WAV or MP3.");
+      }
+    }
+    $("importer").onclick = () => $("file").click();
+    $("file").onchange = (e) => {
+      const f = e.target.files[0];
+      if (f) load(f, f.name);
+      e.target.value = "";
+    };
+    $("mic").onclick = async () => {
+      if (rec?.state === "recording") {
+        rec.stop();
+        return;
+      }
+      let stream;
+      try {
+        silence();
+        $("mic").disabled = true;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        rec = new MediaRecorder(stream);
+        rec.ondataavailable = (e) => chunks.push(e.data);
+        rec.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          $("mic").textContent = "● Record";
+          load(new Blob(chunks), "Mic take " + (sources.length - 2));
+        };
+        rec.start();
+        $("mic").textContent = "■ Finish recording";
+      } catch {
+        stream?.getTracks().forEach((t) => t.stop());
+        say(
+          "Microphone unavailable. Allow microphone access in Chrome or import a recording.",
+        );
+      } finally {
+        $("mic").disabled = false;
+      }
+    };
+    window.onpagehide = () => {
+      if (rec?.state === "recording") rec.stop();
+    };
+    $("wav").onclick = async () => {
+      const x = { ...s },
+        r = 44100,
+        n = Math.min(2, sources[x.i].numberOfChannels),
+        frames = Math.max(
+          1,
+          Math.ceil(((x.b - x.a) * r) / (x.speed * 2 ** (x.pitch / 12))),
+        );
+      $("wav").disabled = true;
+      try {
+        const off = new OfflineAudioContext(n, frames, r);
+        voice(off, off.destination, x).start();
+        const buf = await off.startRendering(),
+          size = frames * n * 2,
+          v = new DataView(new ArrayBuffer(44 + size));
+        const str = (pos, t) =>
+          [...t].forEach((c, i) => v.setUint8(pos + i, c.charCodeAt(0)));
+        str(0, "RIFF");
+        str(8, "WAVEfmt ");
+        str(36, "data");
+        for (const [p, k] of [
+          [4, size + 36],
+          [16, 16],
+          [24, r],
+          [28, r * n * 2],
+          [40, size],
+        ])
+          v.setUint32(p, k, true);
+        for (const [p, k] of [
+          [20, 1],
+          [22, n],
+          [32, n * 2],
+          [34, 16],
+        ])
+          v.setUint16(p, k, true);
+        for (let c = 0; c < n; c++) {
+          const d = buf.getChannelData(c);
+          for (let i = 0; i < frames; i++)
+            v.setInt16(
+              44 + 2 * (i * n + c),
+              Math.max(-1, Math.min(1, d[i])) * 32767,
+              true,
+            );
+        }
+        const link = document.createElement("a");
+        link.download = "sample-" + Date.now() + ".wav";
+        link.href = URL.createObjectURL(
+          new Blob([v.buffer], { type: "audio/wav" }),
+        );
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      } catch {
+        say("Export failed. Try a shorter cut.");
+      } finally {
+        $("wav").disabled = false;
+      }
+    };
+    window.onresize = draw;
+    refresh();
+    animate();
+  </script>
+</html>
